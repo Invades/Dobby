@@ -6,6 +6,10 @@
 #include <new>
 #include <exception>
 
+#if defined(_MSC_VER) && !defined(__clang__)
+#pragma function(memcpy, memmove, memset, memcmp, strlen, strcmp, wcslen, wcscmp)
+#endif
+
 extern "C" {
 __declspec(noreturn) void abort(void) {
   RaiseFailFastException(nullptr, nullptr, 0);
