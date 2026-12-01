@@ -3,6 +3,7 @@
 This fork adds `DOBBY_NO_CRT=ON` for release Windows x64 inline hooks. The normal
 build and other platforms keep the upstream configuration. The CRT-free mode
 supports MSVC and clang-cl, with logging, instrumentation and optional plugins off.
+CRT-free builds do not pass `/MT` or `/MD`; automatic runtime selection is disabled.
 
 The engine uses Win32 heap allocation and local memory/string helpers instead of
 the MSVC C/C++ runtime libraries. C++ exceptions, RTTI, security-cookie instrumentation

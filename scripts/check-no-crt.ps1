@@ -15,7 +15,7 @@ if ($LASTEXITCODE) { throw 'CRT-free configuration failed' }
 & cmake --build $BuildDirectory --target dobby
 if ($LASTEXITCODE) { throw 'CRT-free DLL build failed' }
 
-& clang-cl /nologo /MT /Zl /GS- /GR- /EHs-c- `
+& clang-cl /nologo /Zl /GS- /GR- /EHs-c- `
     /D_HAS_EXCEPTIONS=0 /D_ITERATOR_DEBUG_LEVEL=0 /D_USE_STD_VECTOR_ALGORITHMS=0 `
     -fno-builtin "$sourceDirectory/tests/crt-free-smoke.cc" `
     "$sourceDirectory/source/Runtime/windows-no-crt.cc" `
