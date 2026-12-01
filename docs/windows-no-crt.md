@@ -17,13 +17,13 @@ Visual Studio Native Tools terminal with LLVM, Ninja and CMake on PATH:
 
 ```powershell
 cmake -S . -B build/windows -G Ninja `
-  -DCMAKE_C_COMPILER=clang-cl -DCMAKE_CXX_COMPILER=clang-cl `
-  -DCMAKE_LINKER=lld-link -DCMAKE_SYSTEM_NAME=Windows `
-  -DCMAKE_SYSTEM_PROCESSOR=x86_64 -DCMAKE_BUILD_TYPE=Release `
-  -DCMAKE_POLICY_VERSION_MINIMUM=3.5 `
-  -DDOBBY_NO_CRT=ON -DDOBBY_GENERATE_SHARED=ON -DDOBBY_DEBUG=OFF `
-  -DDynamicBinaryInstrument=OFF -DPlugin.SymbolResolver=OFF `
-  -DPlugin.GlobalOffsetTableHook=OFF
+  "-DCMAKE_C_COMPILER=clang-cl" "-DCMAKE_CXX_COMPILER=clang-cl" `
+  "-DCMAKE_LINKER=lld-link" "-DCMAKE_SYSTEM_NAME=Windows" `
+  "-DCMAKE_SYSTEM_PROCESSOR=x86_64" "-DCMAKE_BUILD_TYPE=Release" `
+  "-DCMAKE_POLICY_VERSION_MINIMUM=3.5" `
+  "-DDOBBY_NO_CRT=ON" "-DDOBBY_GENERATE_SHARED=ON" "-DDOBBY_DEBUG=OFF" `
+  "-DDynamicBinaryInstrument=OFF" "-DPlugin.SymbolResolver=OFF" `
+  "-DPlugin.GlobalOffsetTableHook=OFF"
 cmake --build build/windows --target dobby
 ```
 

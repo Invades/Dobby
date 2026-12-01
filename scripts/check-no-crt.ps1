@@ -4,13 +4,13 @@ $sourceDirectory = [IO.Path]::GetFullPath("$PSScriptRoot/..")
 $BuildDirectory = [IO.Path]::GetFullPath($BuildDirectory)
 
 & cmake -S $sourceDirectory -B $BuildDirectory -G Ninja `
-    -DCMAKE_C_COMPILER=clang-cl -DCMAKE_CXX_COMPILER=clang-cl `
-    -DCMAKE_LINKER=lld-link -DCMAKE_SYSTEM_NAME=Windows `
-    -DCMAKE_SYSTEM_PROCESSOR=x86_64 -DCMAKE_BUILD_TYPE=Release `
-    -DCMAKE_POLICY_VERSION_MINIMUM=3.5 `
-    -DDOBBY_NO_CRT=ON -DDOBBY_GENERATE_SHARED=ON -DDOBBY_DEBUG=OFF `
-    -DDynamicBinaryInstrument=OFF -DPlugin.SymbolResolver=OFF `
-    -DPlugin.GlobalOffsetTableHook=OFF
+    "-DCMAKE_C_COMPILER=clang-cl" "-DCMAKE_CXX_COMPILER=clang-cl" `
+    "-DCMAKE_LINKER=lld-link" "-DCMAKE_SYSTEM_NAME=Windows" `
+    "-DCMAKE_SYSTEM_PROCESSOR=x86_64" "-DCMAKE_BUILD_TYPE=Release" `
+    "-DCMAKE_POLICY_VERSION_MINIMUM=3.5" `
+    "-DDOBBY_NO_CRT=ON" "-DDOBBY_GENERATE_SHARED=ON" "-DDOBBY_DEBUG=OFF" `
+    "-DDynamicBinaryInstrument=OFF" "-DPlugin.SymbolResolver=OFF" `
+    "-DPlugin.GlobalOffsetTableHook=OFF"
 if ($LASTEXITCODE) { throw 'CRT-free configuration failed' }
 & cmake --build $BuildDirectory --target dobby
 if ($LASTEXITCODE) { throw 'CRT-free DLL build failed' }
