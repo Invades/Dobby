@@ -17,8 +17,8 @@ static bool memory_region_comparator(MemoryRegion a, MemoryRegion b) {
 // https://gist.github.com/jedwardsol/9d4fe1fd806043a5767affbd200088ca
     
 
-std::vector<MemoryRegion> ProcessMemoryLayout;
 std::vector<MemoryRegion> ProcessRuntimeUtility::GetProcessMemoryLayout() {
+  std::vector<MemoryRegion> ProcessMemoryLayout;
   if (!ProcessMemoryLayout.empty()) {
     ProcessMemoryLayout.clear();
   }
@@ -65,13 +65,9 @@ std::vector<MemoryRegion> ProcessRuntimeUtility::GetProcessMemoryLayout() {
 // ================================================================
 // GetProcessModuleMap
 
-std::vector<RuntimeModule> ProcessModuleMap;
 
 std::vector<RuntimeModule> ProcessRuntimeUtility::GetProcessModuleMap() {
-  if (!ProcessMemoryLayout.empty()) {
-    ProcessMemoryLayout.clear();
-  }
-  return ProcessModuleMap;
+  return {};
 }
 
 RuntimeModule ProcessRuntimeUtility::GetProcessModule(const char *name) {

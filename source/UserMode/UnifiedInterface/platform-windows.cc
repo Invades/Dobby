@@ -78,6 +78,7 @@ bool OSMemory::SetPermission(void *address, int size, MemoryPermission access) {
 
 // =====
 
+#if !defined(DOBBY_NO_CRT)
 void OSPrint::Print(const char *format, ...) {
   va_list args;
   va_start(args, format);
@@ -88,3 +89,5 @@ void OSPrint::Print(const char *format, ...) {
 void OSPrint::VPrint(const char *format, va_list args) {
   vprintf(format, args);
 }
+
+#endif

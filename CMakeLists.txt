@@ -26,6 +26,11 @@ option(DOBBY_GENERATE_SHARED "Build shared library" OFF)
 
 option(DOBBY_DEBUG "Enable debug logging" OFF)
 
+option(DOBBY_NO_CRT "Build Windows x64 without the MSVC C/C++ runtime" OFF)
+if(DOBBY_NO_CRT AND (NOT WIN32 OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8 OR NOT MSVC))
+  message(FATAL_ERROR "DOBBY_NO_CRT requires Windows x64 with MSVC or clang-cl")
+endif()
+
 option(NearBranch "Enable Near Branch Trampoline" ON)
 
 option(DynamicBinaryInstrument "Enable Dynamic Binary Instrument" ON)
@@ -166,7 +171,7 @@ elseif(SYSTEM.Windows)
   endif()
 endif()
 
-if(COMPILER.Clang)
+if(COMPILER.Clang AND NOT SYSTEM.Windows)
   if(NOT DOBBY_DEBUG)
     set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -O3")
   endif()
@@ -436,7 +441,28 @@ else()
   message(STATUS "[Dobby] Generate static library")
   set(DOBBY_LIBRARY_TYPE STATIC)
 endif()
+if(DOBBY_NO_CRT)
+  if(DOBBY_DEBUG OR DynamicBinaryInstrument OR Plugin.SymbolResolver OR Plugin.GlobalOffsetTableHook)
+    message(FATAL_ERROR "DOBBY_NO_CRT requires release inline hooks with logging/instrumentation/plugins disabled")
+  endif()
+  set(logging.SOURCE_FILE_LIST "")
+endif()
 add_library(dobby ${DOBBY_LIBRARY_TYPE} ${dobby.HEADER_FILE_LIST} ${dobby.SOURCE_FILE_LIST} ${logging.SOURCE_FILE_LIST} ${xnucxx.SOURCE_FILE_LIST} ${dobby.plugin.SOURCE_FILE_LIST})
+
+if(DOBBY_NO_CRT)
+  target_sources(dobby PRIVATE source/Runtime/windows-no-crt.cc)
+  target_compile_definitions(dobby PUBLIC DOBBY_NO_CRT _HAS_EXCEPTIONS=0 _ITERATOR_DEBUG_LEVEL=0 _USE_STD_VECTOR_ALGORITHMS=0 PRIVATE LOGGING_DISABLE)
+  target_compile_options(dobby PRIVATE /Zl /GS- /GR- /EHs-c- /Zc:threadSafeInit-)
+  if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    set_source_files_properties(source/Runtime/windows-no-crt.cc PROPERTIES COMPILE_OPTIONS "-fno-builtin")
+  endif()
+  if(DOBBY_GENERATE_SHARED)
+    target_compile_definitions(dobby PRIVATE DOBBY_NO_CRT_DLL)
+
+    target_link_libraries(dobby kernel32)
+  endif()
+endif()
+
 
 target_include_directories(dobby PUBLIC include)
 
@@ -509,3 +535,7 @@ if(SYSTEM.Darwin)
 endif()
 
 add_subdirectory(example)
+
+if(DOBBY_NO_CRT AND DOBBY_GENERATE_SHARED)
+  set_property(TARGET dobby APPEND_STRING PROPERTY LINK_FLAGS " /NODEFAULTLIB /ENTRY:DobbyNoCRTEntry /EXPORT:DobbyPrepare /EXPORT:DobbyCommit /EXPORT:DobbyHook /EXPORT:DobbyDestroy /EXPORT:DobbyBuildVersion")
+endif()
