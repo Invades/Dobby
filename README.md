@@ -13,6 +13,23 @@ Dobby a lightweight, multi-platform, multi-architecture exploit hook framework.
 
 ## Getting started
 
+### Xmake
+
+The Xmake build provides the inline-hook library for Windows x64 and Linux x86-64.
+Install Xmake 3.0 or newer. On Windows, put the x64 LLVM-MinGW distribution's
+`bin` directory on PATH. On Linux, put Clang on PATH.
+
+```sh
+xmake f -c -m release -o build
+xmake
+```
+
+The default build creates a static library. Add `-k shared` to the configure
+command to build a shared library. Windows builds use the Win32-backed CRT-free
+runtime. Instrumentation and optional plugins are outside this build profile.
+
+### CMake
+
 ```
 git clone https://github.com/jmpews/Dobby.git --depth=1
 cd Dobby/example/

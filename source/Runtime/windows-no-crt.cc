@@ -5,6 +5,9 @@
 #include <stdint.h>
 #include <new>
 #include <exception>
+#if defined(__MINGW32__)
+#include <__verbose_abort>
+#endif
 
 #if defined(_MSC_VER) && !defined(__clang__)
 #pragma function(memcpy, memmove, memset, memcmp, strlen, strcmp, wcslen, wcscmp)
@@ -14,7 +17,11 @@ extern "C" {
 __declspec(noreturn) void abort(void) {
   RaiseFailFastException(nullptr, nullptr, 0);
   TerminateProcess(GetCurrentProcess(), 3);
+#if defined(__clang__)
+  __builtin_unreachable();
+#else
   __assume(0);
+#endif
 }
 
 void *malloc(size_t size) { return HeapAlloc(GetProcessHeap(), 0, size ? size : 1); }
@@ -61,7 +68,13 @@ int strcmp(const char *left, const char *right) {
   while (*left && *left == *right) { ++left; ++right; }
   return static_cast<unsigned char>(*left) - static_cast<unsigned char>(*right);
 }
+#ifdef __MINGW32__
+// MinGW's C++ header defines an inline overload with this C symbol.
+const char *dobby_strstr(const char *, const char *) __asm__("strstr");
+const char *dobby_strstr(const char *text, const char *needle) {
+#else
 const char *strstr(const char *text, const char *needle) {
+#endif
   if (!*needle) return text;
   for (; *text; ++text) {
     const char *a = text, *b = needle;
@@ -78,7 +91,11 @@ int wcscmp(const wchar_t *left, const wchar_t *right) {
 wchar_t *wmemcpy(wchar_t *out, const wchar_t *in, size_t size) {
   memcpy(out, in, size * sizeof(wchar_t)); return out;
 }
+#if defined(__MINGW32__)
+void __cxa_pure_virtual() { abort(); }
+#else
 int _purecall() { abort(); }
+#endif
 int _fltused = 0;
 
 #if defined(DOBBY_NO_CRT_DLL)
@@ -95,9 +112,48 @@ void operator delete[](void *value, size_t) noexcept { free(value); }
 
 // With exceptions disabled, failed STL preconditions cannot unwind. Fail fast
 // instead of silently continuing with an invalid size or a missing map entry.
+#ifdef _MSC_VER
 namespace std {
 void (__cdecl *_Raise_handler)(const stdext::exception &) = nullptr;
 __declspec(noreturn) void _Xbad_alloc() { abort(); }
 __declspec(noreturn) void _Xlength_error(const char *) { abort(); }
 __declspec(noreturn) void _Xout_of_range(const char *) { abort(); }
 }
+#endif
+
+#if defined(__MINGW32__)
+namespace std {
+[[noreturn]] void _LIBCPP_ABI_NAMESPACE::__libcpp_verbose_abort(const char *, ...) noexcept {
+  ::abort();
+}
+}
+
+void *operator new(size_t size, std::align_val_t requested_alignment) {
+  size_t alignment = static_cast<size_t>(requested_alignment);
+  if (alignment < alignof(void *)) alignment = alignof(void *);
+  if (!size) size = 1;
+  const size_t overhead = alignment - 1 + sizeof(void *);
+  if (size > SIZE_MAX - overhead) abort();
+  void *allocation = ::operator new(size + overhead);
+  const uintptr_t start = reinterpret_cast<uintptr_t>(allocation) + sizeof(void *);
+  const uintptr_t aligned = (start + alignment - 1) & ~(alignment - 1);
+  auto **result = reinterpret_cast<void **>(aligned);
+  result[-1] = allocation;
+  return result;
+}
+void *operator new[](size_t size, std::align_val_t alignment) {
+  return ::operator new(size, alignment);
+}
+void operator delete(void *value, std::align_val_t) noexcept {
+  if (value) ::operator delete(static_cast<void **>(value)[-1]);
+}
+void operator delete[](void *value, std::align_val_t alignment) noexcept {
+  ::operator delete(value, alignment);
+}
+void operator delete(void *value, size_t, std::align_val_t alignment) noexcept {
+  ::operator delete(value, alignment);
+}
+void operator delete[](void *value, size_t, std::align_val_t alignment) noexcept {
+  ::operator delete(value, alignment);
+}
+#endif
